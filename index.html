@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1430">
+<title>The Birthday Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="game" width="512" height="288"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-level"></div>
+      <div id="hud-obj"></div>
+    </div>
+    <div id="hud-btns" class="hidden">
+      <button id="btn-music" class="pbtn small" title="Music">♪</button>
+      <button id="btn-menu" class="pbtn small" title="Menu (Esc)">☰</button>
+    </div>
+
+    <!-- Dialogue -->
+    <div id="dialog" class="hidden">
+      <div id="dlg-name"></div>
+      <div id="dlg-text"></div>
+      <div id="dlg-choices"></div>
+      <div id="dlg-next">▼</div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toasts"></div>
+
+    <!-- Title screen -->
+    <div id="title" class="screen">
+      <div class="title-box">
+        <div class="title-small">✦ A Cozy-Chaotic Birthday Adventure ✦</div>
+        <h1>THE<br>BIRTHDAY<br>QUEST</h1>
+        <div class="title-btns">
+          <button id="btn-new" class="pbtn">New Game</button>
+          <button id="btn-continue" class="pbtn">Continue</button>
+          <button id="btn-howto" class="pbtn ghost">How to Play</button>
+        </div>
+        <div id="title-endings"></div>
+      </div>
+    </div>
+
+    <!-- Menu -->
+    <div id="menu" class="screen hidden">
+      <div class="panel">
+        <div class="tabs">
+          <button data-tab="quest" class="tab active">Quests</button>
+          <button data-tab="inv" class="tab">Bag</button>
+          <button data-tab="sys" class="tab">System</button>
+        </div>
+        <div id="tab-quest" class="tabbody"></div>
+        <div id="tab-inv" class="tabbody hidden"></div>
+        <div id="tab-sys" class="tabbody hidden">
+          <button id="btn-save" class="pbtn">Save Game</button>
+          <button id="btn-totitle" class="pbtn">Main Menu</button>
+          <p class="hint">The game also saves automatically whenever you change areas or get an item.</p>
+        </div>
+        <button id="btn-close" class="pbtn small closebtn">✕</button>
+      </div>
+    </div>
+
+    <!-- How to play -->
+    <div id="howto" class="screen hidden">
+      <div class="panel">
+        <h2>How to Play</h2>
+        <p><b>Computer:</b> WASD / arrow keys to walk. <b>Space</b> or <b>Enter</b> to talk & inspect. <b>Esc</b> or <b>M</b> for the menu (quests & bag).</p>
+        <p><b>Phone:</b> use the arrow pad at the bottom left, the <b>A</b> button to talk, and ☰ for the menu.</p>
+        <p>Walk up to people or objects until a <b>!</b> appears, then press the action button.</p>
+        <p>On a phone, it plays best in <b>landscape</b> mode.</p>
+        <button id="btn-howto-close" class="pbtn">Got it!</button>
+      </div>
+    </div>
+
+    <!-- Ending -->
+    <div id="ending" class="screen hidden">
+      <div class="panel ending-panel">
+        <div id="end-kind"></div>
+        <h2 id="end-title"></h2>
+        <p id="end-text"></p>
+        <div id="end-count"></div>
+        <button id="btn-end" class="pbtn">Back to Menu</button>
+      </div>
+    </div>
+
+    <div id="fade"></div>
+  </div>
+
+  <!-- Touch controls -->
+  <div id="touch">
+    <div id="dpad">
+      <button data-d="up" class="dp up">▲</button>
+      <button data-d="left" class="dp left">◀</button>
+      <button data-d="right" class="dp right">▶</button>
+      <button data-d="down" class="dp down">▼</button>
+    </div>
+    <div id="abtns">
+      <button id="btn-a" class="round">A</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/story.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
