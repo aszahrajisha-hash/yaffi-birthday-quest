@@ -96,7 +96,8 @@ button { font-family: inherit; }
 #end-title { font-size: 18px; margin: 5px 0; }
 #end-count { font-size: 10px; margin: 4px 0; }
 
-#fade { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
+#fade { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; display: flex; align-items: center; justify-content: center; color: #fff3dc; font-size: 16px; letter-spacing: 1px; z-index: 4; }
+#fade.story { font-style: italic; }
 
 /* touch */
 #touch { position: fixed; left: 0; right: 0; bottom: 0; display: none; justify-content: space-between; align-items: flex-end; padding: 0 18px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; z-index: 5; }

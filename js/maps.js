@@ -186,7 +186,7 @@
     npcs: [{ id: 'jisha', name: 'Jisha', spr: 'jisha', x: 5, y: 4, dir: 'down' }] });
   room('cafe', 'Senja Cafe', { exitTo: 'home', floor: T.TILE, wallCol: '#f3e1c8', props: [
     ['counter', 2, 3, { n: 4 }], ['coffee', 6, 2, { act: 'coffee_machine' }], ['shelf', 2, 1], ['table', 2, 6, {}], ['table', 7, 6, {}], ['plant', 10, 2], ['plant', 1, 6], ['banner', 7, 0], ['frame', 5, 0]],
-    npcs: [{ id: 'barista', name: 'Barista Dimas', spr: 'barista', x: 4, y: 2, dir: 'down' }] });
+    npcs: [{ id: 'barista', name: 'Barista', spr: 'barista', x: 4, y: 2, dir: 'down' }] });
   room('heal', 'Heal Center', { exitTo: 'wild', music: 'wild', floor: T.TILE, wallCol: '#fdeef2', wallTrim: '#e0647c', props: [
     ['counter', 4, 3, { n: 4 }], ['plant', 1, 2], ['plant', 10, 2], ['sofa', 1, 6, { col: '#ff8fa3' }], ['sofa', 9, 6, { col: '#ff8fa3' }], ['poster', 3, 0], ['wallclock', 8, 0]],
     npcs: [{ id: 'nurse', name: 'Nurse Rini', spr: 'nurse', x: 6, y: 2, dir: 'down' }] });

@@ -31,6 +31,8 @@
     meow() { const c = ctx(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); const t = c.currentTime;
       o.type = 'triangle'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(1100, t + 0.12); o.frequency.linearRampToValueAtTime(600, t + 0.35);
       g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.42); },
+    riff() { const c = ctx(); if (!c) return; const t = c.currentTime;
+      [40, 40, 43, 45, 40, 48, 47, 45].forEach((n, i) => { tone(N(n), t + i * 0.11, 0.12, 'sawtooth', 0.12); tone(N(n + 7), t + i * 0.11, 0.12, 'square', 0.05); }); },
     fanfare() { const c = ctx(); if (!c) return; const t = c.currentTime;
       [[60,0],[64,.15],[67,.3],[72,.45],[67,.75],[72,.9],[76,1.05]].forEach(([n, d]) => { tone(N(n), t + d, 0.35, 'square', 0.12); tone(N(n - 12), t + d, 0.35, 'triangle', 0.15); }); }
   };

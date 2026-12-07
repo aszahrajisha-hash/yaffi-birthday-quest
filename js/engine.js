@@ -3,7 +3,8 @@
 // =====================================================================
 (function () {
   const TS = ART.TS, T = ART.T;
-  const VW = 512, VH = 288, R = 2; // R = resolusi HD (2x)
+  const VW = 512, VH = 288, SR = 2; // SR = sprite karakter dibuat 2x lebih detail
+  let R = 2; // resolusi canvas, disesuaikan dengan ukuran layar (lihat layout)
   const cv = document.getElementById('game'); cv.width = VW * R; cv.height = VH * R;
   const ctx = cv.getContext('2d');
   ctx.imageSmoothingEnabled = false;
@@ -12,23 +13,23 @@
 
   // ------------------------------------------------ sprites
   const SHEETS = ['yaffi', 'mama', 'papa', 'ean', 'lia', 'fathur', 'farhan', 'baba', 'jisha', 'eja', 'cela', 'pakrt', 'imas', 'barista', 'nurse', 'clerk', 'elder', 'fisher'];
-  const SINGLES = ['ghost', 'dragon', 'robot', 'drone'];
+  const SINGLES = ['ghost', 'dragon', 'robot', 'drone', 'imas_serve'];
   const IMG = {};
   const PORTRAITS = { 'Yaffi': 'yaffi', 'Mama': 'mama', 'Papa': 'papa', 'Ean': 'ean', 'Kak Lia': 'lia', 'Bang Fathur': 'fathur', 'Jisha': 'jisha', 'Pak RT': 'pakrt',
-    'Ceu Imas': 'imas', 'Cela': 'cela', 'Barista Dimas': 'barista', 'Grandpa Tick': 'elder', 'Boo': 'ghost', 'Kronodra': 'dragon', 'Uncle Ujang': 'fisher',
+    'Ceu Imas': 'imas', 'Cela': 'cela', 'Barista': 'barista', 'Grandpa Tick': 'elder', 'Boo': 'ghost', 'Kronodra': 'dragon', 'Uncle Ujang': 'fisher',
     'Nurse Rini': 'nurse', 'Shopkeeper Budi': 'clerk', 'Commander Gardatron': 'robot', 'Farhan': 'farhan', 'Baba': 'baba', 'Bang Eja': 'eja', 'Drone': 'drone' };
   const SMALL_PORTRAITS = new Set(['ghost', 'drone', 'cela', 'dragon']);
   const portraitCache = {};
   function loadImages() {
-    Object.values(PORTRAITS).forEach(k => { const im = new Image(); im.src = 'assets/portraits/' + k + '.png'; portraitCache[k] = im; });
-    const list = SHEETS.map(n => [n, 'assets/sprites/' + n + '_sheet.png']).concat(SINGLES.map(n => [n, 'assets/sprites/' + n + '.png']));
+    Object.values(PORTRAITS).forEach(k => { const im = new Image(); im.src = 'assets/portraits/' + k + '.png?v=9'; portraitCache[k] = im; });
+    const list = SHEETS.map(n => [n, 'assets/sprites/' + n + '_sheet.png?v=9']).concat(SINGLES.map(n => [n, 'assets/sprites/' + n + '.png?v=9']));
     return Promise.all(list.map(([n, src]) => new Promise(res => { const im = new Image(); im.onload = () => { IMG[n] = im; res(); }; im.onerror = () => { console.warn('gagal memuat', src); res(); }; im.src = src; })));
   }
 
   // ------------------------------------------------ state
   const G = { S: null, mode: 'title', map: null, dlg: null, t: 0, glitchOn: false, shakeT: 0, flashT: 0, confetti: [], toastQ: [] };
   window.G = G;
-  function freshState() { return { map: 'home', x: 20 * TS + 16, y: 21 * TS + 20, dir: 'up', flags: {}, inv: {}, chaos: 0, ret: null, party: null, time: 0 }; }
+  function freshState() { return { map: 'home', x: 20 * TS + 16, y: 21 * TS + 20, dir: 'down', flags: {}, inv: {}, chaos: 0, ret: null, party: null, time: 0 }; }
 
   // ------------------------------------------------ map setup
   const DIRS = { down: 0, up: 1, left: 2, right: 3 };
@@ -124,11 +125,19 @@
       if (typeof it === 'function') { const r = it(); if (Array.isArray(r)) d.q.unshift(...r); if (!G.dlg) return; continue; }
       if (Array.isArray(it)) { showLine(it[0], it[1]); return; }
       if (it && it.q) { showLine(it.q[0], it.q[1], it.opts); return; }
+      if (it && it.act) {
+        const fn = ACTIONS[it.act]; if (!fn) continue;
+        d.cur = null; $('dialog').classList.add('hidden'); $('portrait').classList.add('hidden'); lastPortrait = null;
+        let finished = false;
+        fn(it, () => { if (finished) return; finished = true; if (G.dlg !== d) return; nextLine(); });
+        return;
+      }
     }
     closeDialog();
   }
   function showLine(name, text, opts) {
     const d = G.dlg; d.cur = { name, text, opts }; d.shown = 0; d.choice = null;
+    $('dialog').classList.remove('hidden');
     setPortrait(name);
     $('dlg-name').textContent = name || ''; $('dlg-text').textContent = ''; $('dlg-choices').innerHTML = ''; $('dlg-next').style.visibility = 'hidden';
   }
@@ -156,7 +165,7 @@
     [...$('dlg-choices').children].forEach((b, i) => b.classList.toggle('sel', i === c.i)); AUDIO.sfx('blip');
   }
   function pick(i) { const d = G.dlg; if (!d || !d.choice) return; const o = d.choice.opts[i]; AUDIO.sfx('select'); d.q.unshift(...(o[1] || [])); d.choice = null; nextLine(); }
-  function closeDialog() { const d = G.dlg; G.dlg = null; $('dialog').classList.add('hidden'); $('portrait').classList.add('hidden'); lastPortrait = null; updateHUD(); if (d && d.done) d.done(); }
+  function closeDialog() { const d = G.dlg; G.dlg = null; if (G.map) G.map.live = G.map.live.filter(n => !n.temp); G.pose = null; $('dialog').classList.add('hidden'); $('portrait').classList.add('hidden'); lastPortrait = null; updateHUD(); if (d && d.done) d.done(); }
   function dialogAdvance() {
     const d = G.dlg; if (!d || !d.cur) return;
     if (d.shown < d.cur.text.length) { finishTyping(); return; }
@@ -165,7 +174,7 @@
   }
 
   // ------------------------------------------------ items / toasts
-  G.give = (id, n = 1) => { G.S.inv[id] = (G.S.inv[id] || 0) + n; const it = STORY.ITEMS[id]; toast('Got: ' + (it ? it.name : id) + (n > 1 ? ' x' + n : ''), id); AUDIO.sfx('item'); save(); };
+  G.give = (id, n = 1) => { G.S.inv[id] = (G.S.inv[id] || 0) + n; const it = STORY.ITEMS[id]; toast('Got: ' + (it ? it.name : id) + (n > 1 ? ' x' + n : ''), id); AUDIO.sfx('item'); G.raise = { id, t: 1.1 }; save(); };
   G.take = (id, n = 1) => { G.S.inv[id] = Math.max(0, (G.S.inv[id] || 0) - n); if (!G.S.inv[id]) delete G.S.inv[id]; };
   G.sfx = n => AUDIO.sfx(n); G.music = n => AUDIO.music(n);
   G.questToast = t => { toast('★ ' + t); AUDIO.sfx('quest'); updateHUD(); save(); };
@@ -236,6 +245,108 @@
     return L[k] || 'Happy birthday, Yaffi! 🎉';
   }
 
+  // ------------------------------------------------ ACTIONS (animasi yang benar-benar dimainkan)
+  G.fx = [];
+  function who(key) {
+    if (key === 'player') return { get x() { return G.S.x; }, get y() { return G.S.y - 64; }, ref: null };
+    const n = G.map.live.find(n => n.id === key || n.id === 'p_' + key || n.spr === key); if (!n) return null;
+    const im = IMG[n.spr]; const h = im ? (n.single ? im.height : im.height / 4) / SR : 60;
+    return { get x() { return n.px; }, get y() { return n.py - h - 4; }, ref: n };
+  }
+  function emote(key, txt, dur = 1.4) { const w = who(key); if (w) G.fx.push({ kind: 'emote', w, txt, life: dur, max: dur }); }
+  function burst(x, y, txt, n = 1, o = {}) {
+    for (let i = 0; i < n; i++) G.fx.push({ kind: 'p', x: x + (Math.random() - 0.5) * (o.spread || 16), y, vx: (o.vx || 0) + (Math.random() - 0.5) * (o.jit || 20), vy: o.vy || -28, life: o.life || 1.2, max: o.life || 1.2, txt, size: o.size || 11, col: o.col });
+  }
+  function updateFx(dt) {
+    for (const f of G.fx) { f.life -= dt; if (f.kind === 'p') { f.x += f.vx * dt; f.y += f.vy * dt; } }
+    G.fx = G.fx.filter(f => f.life > 0);
+    if (G.raise) { G.raise.t -= dt; if (G.raise.t <= 0) G.raise = null; }
+    if (G.pose) { ['hopT', 'spinT'].forEach(k => { if (G.pose[k] > 0) G.pose[k] -= dt; }); }
+    if (G.map) for (const n of G.map.live) { if (n.hopT > 0) n.hopT -= dt; if (n.bangT > 0) n.bangT -= dt; if (n.spinT > 0) n.spinT -= dt; if (n.serveT > 0) n.serveT -= dt;
+      if (G.S.party && !n.hopT && Math.random() < dt * 0.35) n.hopT = 0.55; }
+    if (G.alarmT > 0) G.alarmT -= dt;
+  }
+  function drawFx() {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const f of G.fx) {
+      const a = Math.min(1, f.life / Math.min(0.35, f.max)); ctx.globalAlpha = a;
+      if (f.kind === 'p') { ctx.font = `${f.size}px "Pixelify Sans", sans-serif`; if (f.col) { ctx.fillStyle = f.col; } else ctx.fillStyle = '#fff'; ctx.fillText(f.txt, f.x, f.y); }
+      else {
+        const x = Math.round(f.w.x), y = Math.round(f.w.y - 8 - Math.min(4, (f.max - f.life) * 30));
+        ctx.font = '11px "Pixelify Sans", sans-serif'; const tw = Math.max(16, ctx.measureText(f.txt).width + 8);
+        ctx.fillStyle = '#2b1d3a'; ctx.fillRect(x - tw / 2 - 1, y - 9, tw + 2, 18); ctx.fillStyle = '#fff3dc'; ctx.fillRect(x - tw / 2, y - 8, tw, 16);
+        ctx.fillStyle = '#2b1d3a'; ctx.fillRect(x - 2, y + 8, 4, 3); ctx.fillStyle = '#fff3dc'; ctx.fillRect(x - 1, y + 8, 2, 2);
+        ctx.fillStyle = '#2b1d3a'; ctx.fillText(f.txt, x, y + 1);
+      }
+    }
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+  function blackout(text, ms, mid, done) {
+    const fade = $('fade'); fade.style.background = '#120c1e'; fade.textContent = text; fade.classList.add('story'); fade.style.opacity = 1;
+    setTimeout(() => { mid && mid(); setTimeout(() => { fade.style.opacity = 0; setTimeout(() => { fade.textContent = ''; fade.classList.remove('story'); fade.style.background = '#fff'; done && done(); }, 380); }, ms); }, 400);
+  }
+  const later = (ms, fn) => setTimeout(fn, ms);
+  function walkTo(x, y, done) { G.autoWalk = { x, y, done }; }
+  function faceTo(key) { const w = who(key); if (!w) return; const dx = w.x - G.S.x, dy = (w.y + 60) - G.S.y; G.S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+  const ACTIONS = {
+    wait(it, done) { later(it.ms || 600, done); },
+    emote(it, done) { emote(it.who, it.txt, (it.ms || 1100) / 1000); if (it.hop) { const w = who(it.who); if (w && w.ref) w.ref.hopT = 0.6; else if (it.who === 'player') G.pose = { hopT: 0.6 }; } later(it.ms || 1100, done); },
+    hop(it, done) { const w = who(it.who); if (w && w.ref) w.ref.hopT = 0.7; else G.pose = { hopT: 0.7 }; later(700, done); },
+    nap(it, done) {
+      const m = G.map, bed = m.props.find(p => p.act === 'yaffi_bed'); if (!bed) return done();
+      const sx = (bed.x + 2) * TS + 12, sy = (bed.y + 1) * TS + 20;
+      walkTo(sx, sy, () => {
+        G.pose = { kind: 'lie', x: bed.x * TS + 34, y: bed.y * TS + 14 }; AUDIO.sfx('blip');
+        const z = setInterval(() => burst(bed.x * TS + 30, bed.y * TS + 4, Math.random() < 0.5 ? 'z' : 'Z', 1, { vy: -12, vx: 10, jit: 6, life: 1.6, size: 12, col: '#5b6ea8' }), 420);
+        later(2600, () => blackout('3 hours later...', 1300, () => {
+          clearInterval(z); G.pose = null; G.S.x = sx; G.S.y = sy; G.S.dir = 'right';
+          m.live.push({ id: 'tmp_cela', name: 'Cela', spr: 'cela', small: true, temp: true, px: sx + 34, py: sy + 2, dir: 'left', anim: 0 });
+        }, () => { emote('tmp_cela', '😑', 2.4); emote('player', '💦', 1.2); later(1300, done); }));
+      });
+    },
+    pet(it, done) {
+      const w = who('cela'); if (!w) return done(); faceTo('cela'); G.pose = { hopT: 0.35 };
+      for (let i = 0; i < 5; i++) later(i * 180, () => burst(w.x, w.y + 18, '❤', 1, { vy: -26, jit: 26, life: 1.1, size: 11, col: '#ff5d8f' }));
+      if (w.ref) w.ref.hopT = 0.4; emote('cela', '😻', 1.3); later(1300, done);
+    },
+    celaEat(it, done) {
+      const w = who('cela'); if (!w) return done(); emote('cela', '🐟', 0.9);
+      later(800, () => { for (let i = 0; i < 4; i++) later(i * 200, () => { burst(w.x, w.y + 22, 'nom', 1, { vy: -18, jit: 30, life: 0.9, size: 8, col: '#fff3dc' }); if (w.ref) w.ref.hopT = 0.2; }); });
+      later(1900, done);
+    },
+    concert(it, done) {
+      const w = who('eja'); if (!w) return done(); if (w.ref) w.ref.bangT = 3.2; AUDIO.sfx('riff'); G.shakeT = 30;
+      const iv = setInterval(() => { burst(w.x + (Math.random() - 0.5) * 30, w.y + 20, ['♪', '♫', '🤘', '⚡'][Math.floor(Math.random() * 4)], 1, { vy: -34, jit: 40, life: 1.2, size: 12, col: '#ffd98a' }); }, 160);
+      later(1500, () => { AUDIO.sfx('riff'); G.shakeT = 25; });
+      later(3200, () => { clearInterval(iv); emote('player', '😵', 1.2); later(1200, done); });
+    },
+    drum(it, done) { const p = G.map.props.find(q => q.act === 'drums'); G.shakeT = 8; AUDIO.sfx('bump'); if (p) burst(p.x * TS + 32, p.y * TS - 10, '💥', 2, { vy: -20, jit: 30, life: 0.8, size: 12 }); const w = who('eja'); if (w && w.ref) later(300, () => { w.ref.hopT = 0.6; emote('eja', '🤘', 1); }); later(900, done); },
+    heal(it, done) { AUDIO.sfx('quest'); for (let i = 0; i < 10; i++) later(i * 110, () => burst(G.S.x + (Math.random() - 0.5) * 34, G.S.y - 10 - Math.random() * 50, '✦', 1, { vy: -20, jit: 10, life: 0.8, size: 10, col: ['#ff8fa3', '#fff3a0', '#9ff0ff'][i % 3] })); G.pose = { hopT: 0.5 }; later(1300, done); },
+    salute(it, done) { G.S.dir = 'up'; G.pose = { hopT: 0.5 }; emote('player', '🫡', 1.1); const w = who('cmd'); later(500, () => { if (w && w.ref) w.ref.hopT = 0.5; }); later(1200, done); },
+    catpose(it, done) { G.pose = { spinT: 0.9 }; later(900, () => { G.pose = { hopT: 0.4 }; emote('player', '=^･ω･^=', 1.6); AUDIO.sfx('meow'); }); later(2100, () => { emote('cmd', '!?', 1); later(900, done); }); },
+    timeskip(it, done) { emote('dragon', '⏩', 1.2); later(500, () => { G.flash(); AUDIO.sfx('portal'); G.shakeT = 10; }); later(1400, done); },
+    spoon(it, done) { const w = who('ghost'); if (w && w.ref) w.ref.spinT = 1; burst(w ? w.x : G.S.x, w ? w.y + 10 : G.S.y - 60, '✨', 4, { vy: -20, jit: 40, life: 0.9 }); later(1100, done); },
+    sparks(it, done) { const p = G.map.props.find(q => q.k === it.prop); const x = p ? p.x * TS + 16 : G.S.x, y = p ? p.y * TS : G.S.y - 50;
+      for (let i = 0; i < 8; i++) later(i * 120, () => { burst(x, y, '⚡', 1, { vy: -26, jit: 50, life: 0.7, size: 11, col: '#ffe28a' }); G.shakeT = 4; AUDIO.sfx('bump'); });
+      G.pose = { hopT: 0.4 }; later(1200, () => { G.flash(); done(); }); },
+    rumble(it, done) { G.shakeT = 30; AUDIO.sfx('portal'); later(1100, () => { G.flash(); done(); }); },
+    imas(it, done) { const w = who('imas'); if (w && w.ref) { w.ref.serveT = 2.2; w.ref.hopT = 0.4; } AUDIO.sfx('select'); later(400, () => emote('imas', it.txt || '🍛', 1.2)); later(1800, done); },
+    chug(it, done) { for (let i = 0; i < 17; i++) later(i * 90, () => burst(G.S.x + 14, G.S.y - 64, '🥤', 1, { vy: -10, jit: 60, life: 0.8, size: 9 })); emote('imas', '😱', 1.6); later(1700, done); },
+    party(it, done) { // aksi khusus pesta ending
+      const k = it.k;
+      if (k === 'cheer') { G.map.live.forEach(n => n.hopT = 0.8 + Math.random() * 0.3); G.pose = { hopT: 0.8 }; AUDIO.sfx('fanfare'); for (let i = 0; i < 30; i++) burst(G.S.x + (Math.random() - 0.5) * 300, G.S.y - 40 - Math.random() * 100, ['🎉', '🎈', '✨'][i % 3], 1, { vy: -15, jit: 30, life: 1.5 }); return later(1600, done); }
+      if (k === 'spoon') { const w = who('ghost'); if (w && w.ref) w.ref.spinT = 1.2; later(700, () => { G.partyCake = 'spoon'; G.flash(); AUDIO.sfx('glitch'); }); return later(1500, done); }
+      if (k === 'candles') { emote('dragon', '⏪', 1); later(700, () => { G.partyCake = 'candles'; G.flash(); AUDIO.sfx('portal'); }); return later(1600, done); }
+      if (k === 'alarm') { const w = who('cmd'); if (w && w.ref) w.ref.hopT = 0.6; G.alarmT = 2.6; G.shakeT = 40; G.partyCake = 'cake'; const iv = setInterval(() => AUDIO.sfx('glitch'), 300); later(2600, () => { clearInterval(iv); done(); }); return; }
+      if (k === 'ribbon') { emote('cela', '🎀', 1.4); const w = who('cela'); if (w && w.ref) w.ref.hopT = 0.5; return later(1400, done); }
+      if (k === 'stars') { for (let i = 0; i < 3; i++) later(i * 300, () => burst(G.S.x + (i - 1) * 30, G.S.y - 60, '★', 1, { vy: -60, jit: 0, life: 2.2, size: 18, col: '#ffe28a' })); later(1200, () => G.flash()); return later(2300, done); }
+      if (k === 'speech') { emote('cmd', '📜', 2); const w = who('cmd'); if (w && w.ref) w.ref.hopT = 0.6; return later(1600, done); }
+      if (k === 'jisha') { const w = who('jisha'); if (w) { faceTo('jisha'); if (w.ref) w.ref.dir = 'down'; walkTo(w.x + 22, (w.ref ? w.ref.py : G.S.y) + 2, () => { G.S.dir = 'left'; emote('jisha', '💗', 1.4); later(1300, done); }); } else done(); return; }
+      done();
+    }
+  };
+  G.ACTIONS = ACTIONS;
+
   // ------------------------------------------------ warps
   function warp(mapId, tx, ty, dir) {
     G.busy = true; const fade = $('fade'); fade.style.background = '#fff'; fade.style.opacity = 1; AUDIO.sfx('door');
@@ -297,10 +408,16 @@
     }
     // player
     let vx = 0, vy = 0;
-    const canMove = G.mode === 'play' && !G.dlg && !G.busy && $('menu').classList.contains('hidden');
+    if (G.autoWalk) {
+      const w = G.autoWalk, dx = w.x - S.x, dy = w.y - S.y, d = Math.hypot(dx, dy);
+      if (d < 2) { S.x = w.x; S.y = w.y; G.autoWalk = null; S.moving = false; w.done && w.done(); }
+      else { const sp = Math.min(d, 70 * dt); S.x += dx / d * sp; S.y += dy / d * sp; S.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); S.anim = (S.anim || 0) + dt * 8; }
+    }
+    updateFx(dt);
+    const canMove = G.mode === 'play' && !G.dlg && !G.busy && !G.autoWalk && $('menu').classList.contains('hidden');
     if (canMove) { if (keys.left) vx--; if (keys.right) vx++; if (keys.up) vy--; if (keys.down) vy++; }
-    S.moving = !!(vx || vy);
-    if (S.moving) {
+    S.moving = !!(vx || vy) || !!G.autoWalk;
+    if (vx || vy) {
       if (vx && vy) { vx *= 0.7071; vy *= 0.7071; }
       if (Math.abs(vx) > Math.abs(vy)) S.dir = vx > 0 ? 'right' : 'left'; else if (vy) S.dir = vy > 0 ? 'down' : 'up';
       const sp = 92 * dt;
@@ -339,20 +456,27 @@
   let cam = { x: 0, y: 0 };
   function drawChar(spr, x, y, dir, moving, anim, opts = {}) {
     const im = IMG[spr]; if (!im) return;
+    const hop = opts.hopT > 0 ? -Math.round(Math.abs(Math.sin(opts.hopT * 11)) * 7) : 0;
+    if (opts.spinT > 0) dir = ['down', 'right', 'up', 'left'][Math.floor(opts.spinT * 14) % 4];
     if (opts.single) {
-      let bob = opts.float ? Math.round(Math.sin(anim * 3) * 3) - 6 : (moving ? Math.round(Math.abs(Math.sin(anim * 6))) * -1 : 0);
-      const iw = im.width / R, ih = im.height / R;
+      let bob = (opts.float ? Math.round(Math.sin(anim * 3) * 3) - 6 : (moving ? Math.round(Math.abs(Math.sin(anim * 6))) * -1 : 0)) + hop;
+      const iw = im.width / SR, ih = im.height / SR;
       ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, iw * 0.3, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       if (opts.float && spr === 'ghost') ctx.globalAlpha = 0.9;
       if (dir === 'left' && spr !== 'dragon') { ctx.save(); ctx.translate(Math.round(x), 0); ctx.scale(-1, 1); ctx.drawImage(im, Math.round(-iw / 2), Math.round(y - ih + bob), iw, ih); ctx.restore(); }
       else ctx.drawImage(im, Math.round(x - iw / 2), Math.round(y - ih + bob), iw, ih);
       ctx.globalAlpha = 1; return;
     }
-    const sw = im.width / 3, sh = im.height / 4, fw = sw / R, fh = sh / R;
+    const sw = im.width / 3, sh = im.height / 4, fw = sw / SR, fh = sh / SR;
     let fr = 0; if (moving) fr = [1, 0, 2, 0][Math.floor(anim * 1.2) % 4];
     let row = DIRS[dir] || 0;
-    let bob = 0;
-    if (spr === 'cela') { row = dir === 'left' ? 3 : 0; fr = 0; bob = moving ? -Math.round(Math.abs(Math.sin(anim * 10))) : 0; }
+    let bob = hop;
+    if (opts.bangT > 0) { row = 0; fr = Math.floor(G.t * 10) % 2 ? 1 : 2; bob += Math.floor(G.t * 12) % 2 ? 2 : -1; }
+    if (spr === 'cela') { row = dir === 'left' ? 3 : 0; fr = 0; bob += moving ? -Math.round(Math.abs(Math.sin(anim * 10))) : 0; }
+    if (opts.lie) { // rebahan di kasur
+      ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(-Math.PI / 2);
+      ctx.drawImage(im, 0, 0, sw, sh, Math.round(-fw / 2), Math.round(-fh / 2), fw, fh); ctx.restore(); return;
+    }
     ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y - 1, fw * 0.38, 3.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     ctx.drawImage(im, fr * sw, row * sh, sw, sh, Math.round(x - fw / 2), Math.round(y - fh + 2 + bob), fw, fh);
     if (spr === 'cela') { // ekor bergerak & kedip
@@ -380,6 +504,13 @@
   function drawCoreOrb(p) {
     const x = p.x * TS + 32, y = p.y * TS + 2;
     const f = G.S.flags;
+    if (G.S.party) {
+      if (!G.cakeImg) G.cakeImg = ART.PROPS.cake.f({}).c;
+      if (G.partyCake === 'spoon') { ctx.save(); ctx.translate(x, y - 6); ctx.rotate(-0.5); ctx.fillStyle = '#2b1d3a'; ctx.fillRect(-3, -4, 6, 34); ctx.beginPath(); ctx.ellipse(0, -12, 10, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d6dde8'; ctx.fillRect(-2, -4, 4, 33); ctx.beginPath(); ctx.ellipse(0, -12, 8, 11, 0, 0, 7); ctx.fill(); ctx.restore(); return; }
+      ctx.drawImage(G.cakeImg, Math.round(x - 24), Math.round(y - 30));
+      if (G.partyCake === 'candles') for (let i = 0; i < 40; i++) { const cx = x - 20 + (i * 7) % 40, cy = y - 26 - Math.floor(i / 6) * 4; ctx.fillStyle = ['#5aa0d6', '#ff8fa3', '#7cc46b'][i % 3]; ctx.fillRect(cx, cy, 2, 6); ctx.fillStyle = Math.floor(G.t * 8 + i) % 2 ? '#ffd98a' : '#ff8a3d'; ctx.fillRect(cx, cy - 3, 2, 3); }
+      return;
+    }
     if (f.core_restored || !f.intro_done) {
       const pulse = Math.sin(G.t * 3) * 2;
       ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(x, y, 16 + pulse, 0, 7); ctx.fill(); ctx.restore();
@@ -440,15 +571,21 @@
       if (by < cam.y - 10 || by - 260 > cam.y + VH || (p.x + s.w) * TS < cam.x - 40 || p.x * TS > cam.x + VW + 40) continue;
       ents.push({ y: by - 1, f: () => { const pc = propCanvas(p); ctx.drawImage(pc.c, p.x * TS + (pc.ox || 0) + (p.px || 0), by - pc.c.height); if (p.id === 'core') drawCoreOrb(p); } });
     }
-    for (const n of m.live) ents.push({ y: n.py, f: () => drawChar(n.spr, n.px, n.py, n.dir, n.moving, n.anim, n) });
-    if (G.mode !== 'title') ents.push({ y: S.y, f: () => drawChar('yaffi', S.x, S.y, S.dir, S.moving, S.anim || 0) });
+    for (const n of m.live) ents.push({ y: n.py, f: () => n.serveT > 0 ? drawChar('imas_serve', n.px, n.py, 'down', false, n.anim, { single: true, hopT: n.hopT }) : drawChar(n.spr, n.px, n.py, n.dir, n.moving, n.anim, n) });
+    if (G.mode !== 'title') {
+      const P = G.pose || {};
+      if (P.kind === 'lie') ents.push({ y: P.y + 30, f: () => drawChar('yaffi', P.x, P.y, 'down', false, 0, { lie: true }) });
+      else ents.push({ y: S.y, f: () => { drawChar('yaffi', S.x, S.y, S.dir, S.moving, S.anim || 0, { hopT: P.hopT, spinT: P.spinT });
+        if (G.raise && G.raise.t > 0) { const ic = iconCache(G.raise.id); const lift = Math.min(1, (1.1 - G.raise.t) * 6); ctx.drawImage(ic, Math.round(S.x - 8), Math.round(S.y - 76 - lift * 6), 16, 16); } } });
+    }
     else ents.push({ y: 19 * TS + 26, f: () => { drawChar('yaffi', 20 * TS, 19 * TS + 26, 'down', false, 0); drawChar('cela', 21 * TS + 4, 19 * TS + 26, 'down', false, G.t); } });
     ents.sort((a, b) => a.y - b.y).forEach(e => e.f());
     if (m.id === 'home') drawBunting();
+    drawFx();
     if (m.id === 'home' && G.glitchOn) drawGlitch();
     // indicator
     if (G.target) {
-      let x, y; if (G.target.type === 'npc') { const n = G.target.n; const im = IMG[n.spr]; x = n.px; y = n.py - (n.single ? im.height : im.height / 4) / R - 6; }
+      let x, y; if (G.target.type === 'npc') { const n = G.target.n; const im = IMG[n.spr]; x = n.px; y = n.py - (n.single ? im.height : im.height / 4) / SR - 6; }
       else { const p = G.target.p; const s = propSize(p); x = p.x * TS + s.w * TS / 2 + (p.px || 0); y = p.k === 'pickup' ? p.y * TS - 4 : (p.y + s.h) * TS - Math.min(ART.PROPS[p.k] ? propCanvas(p).c.height : 32, 90) - 4; }
       const b = Math.round(Math.sin(G.t * 6) * 2);
       ctx.fillStyle = '#2b1d3a'; ctx.fillRect(x - 6, y - 14 + b, 12, 13); ctx.fillStyle = '#ffd98a'; ctx.fillRect(x - 4, y - 12 + b, 8, 9);
@@ -470,6 +607,7 @@
     if (m.id === 'home' && !S.flags.intro_done && G.mode === 'play') { ctx.fillStyle = 'rgba(20,12,40,0.25)'; ctx.fillRect(0, 0, VW, VH); }
     if (G.glitchOn) { for (let i = 0; i < 6; i++) { const y = Math.random() * VH, h = 2 + Math.random() * 10; ctx.drawImage(cv, 0, y * R, VW * R, h * R, (Math.random() - 0.5) * 20, y, VW, h); } ctx.fillStyle = 'rgba(255,61,110,0.06)'; ctx.fillRect(0, 0, VW, VH); }
     if (G.confetti.length) G.confetti.forEach(c => { ctx.fillStyle = c.c; ctx.fillRect(Math.round(c.x), Math.round(c.y), 3, 2 + Math.round(Math.abs(Math.sin(G.t * 5 + c.r)) * 2)); });
+    if (G.alarmT > 0 && Math.floor(G.t * 6) % 2) { ctx.fillStyle = 'rgba(255,40,60,0.28)'; ctx.fillRect(0, 0, VW, VH); }
     if (G.flashT > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.max(0, G.flashT)})`; ctx.fillRect(0, 0, VW, VH); }
     if (G.mode === 'title') { ctx.fillStyle = 'rgba(27,20,48,0.55)'; ctx.fillRect(0, 0, VW, VH); }
   }
@@ -550,7 +688,7 @@
     save();
     G.busy = true; const fade = $('fade'); fade.style.opacity = 1;
     setTimeout(() => {
-      G.S.party = kind; G.S.map = 'home'; setupMap('home'); G.S.x = 19 * TS + 16; G.S.y = 21 * TS + 4; G.S.dir = 'up';
+      G.S.party = kind; G.partyCake = 'cake'; G.S.map = 'home'; setupMap('home'); G.S.x = 19 * TS + 16; G.S.y = 21 * TS + 4; G.S.dir = 'up';
       AUDIO.music('party'); AUDIO.sfx('fanfare'); fade.style.opacity = 0; G.busy = false; updateHUD();
       setTimeout(() => say(STORY.partyScript(kind), () => showEnding(kind)), 900);
     }, 500);
@@ -579,6 +717,9 @@
     st.style.left = Math.round((W - VW * s) / 2) + 'px';
     st.style.top = Math.round(portrait ? Math.max(10, (availH - VH * s) / 2 + 10) : (H - VH * s) / 2) + 'px';
     document.body.classList.toggle('portrait', portrait);
+    // gambar canvas sesuai jumlah piksel asli layar supaya tetap tajam
+    const nr = Math.max(2, Math.min(6, Math.round(s * (window.devicePixelRatio || 1))));
+    if (nr !== R) { R = nr; cv.width = VW * R; cv.height = VH * R; ctx.imageSmoothingEnabled = false; }
   }
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 200)); layout();
 

@@ -76,7 +76,7 @@
       ['Take the Core Fragment: Machine', has('frag_robot')]] });
     if (frags() >= 3 || f('core_restored')) L.push({ lvl: 5, title: 'The Birthday Core', steps: [['Bring all 3 fragments to the altar in Hometown', f('core_restored')]] });
     const side = [];
-    if (f('sq_cafe_start')) side.push({ title: 'Flowers for Senja Cafe', steps: [['Find a sunflower near the pond', has('flower') || f('sq_cafe_done')], ['Give it to Barista Dimas', f('sq_cafe_done')]] });
+    if (f('sq_cafe_start')) side.push({ title: 'Flowers for Senja Cafe', steps: [['Find a sunflower near the pond', has('flower') || f('sq_cafe_done')], ['Give it to Barista', f('sq_cafe_done')]] });
     if (f('sq_remote_start')) side.push({ title: "Papa's TV Remote", steps: [['Search around the park gazebo', has('remote') || f('sq_remote_done')], ['Return it to Papa', f('sq_remote_done')]] });
     if (f('sq_hat_start')) side.push({ title: "Uncle Ujang's Hat", steps: [['Look in the tall grass', has('hat') || f('sq_hat_done')], ['Return it to Uncle Ujang', f('sq_hat_done')]] });
     if (f('sq_cells_start')) side.push({ title: 'Runaway Energy Cells', steps: [[`Find 3 energy cells (${f('sq_cells_done') ? 3 : Math.min(3, G.S.inv.cell_hidden || 0)}/3)`, has('cell_hidden', 3) || f('sq_cells_done')], ['Bring them back to Farhan', f('sq_cells_done')]] });
@@ -108,7 +108,7 @@
     return [
       ['Mama', 'Yaffi, sayang! Have you eaten yet?'],
       { q: ['Mama', 'Be honest.'], opts: [
-        ['Yes, Ma.', [['Mama', "Liar. That's your I-haven't-eaten face."]]],
+        ['Yes, Ma.', [{ act: 'emote', who: 'mama', txt: '💢', hop: true }, ['Mama', "Liar. That's your I-haven't-eaten face."]]],
         ['Not yet, Ma...', [['Mama', "See? Stop by Ceu Imas's stall later. Tell her Mama sent you."]]]] },
       ['Mama', "Earlier Mama saw Cela run off with something shiny. That cat of yours, the second she sees something sparkly, she thinks she's rich."],
       ['Mama', 'Cela only listens if you bribe her with salted fish. Just like... well, never mind.'],
@@ -117,7 +117,7 @@
   };
   N.papa = () => {
     if (f('sq_remote_done')) return [['Papa', "Remote: safe. Channel: safe. Papa's life is back to normal."], ['Papa', "Remember Papa's advice: when in doubt, turn around."]];
-    if (has('remote')) return [['Papa', "THERE IT IS! Papa's precious remote!"], ['Papa', "That's my boy. Here, Papa will give you something valuable."],
+    if (has('remote')) return [{ act: 'emote', who: 'papa', txt: '😭', hop: true, ms: 1300 }, ['Papa', "THERE IT IS! Papa's precious remote!"], ['Papa', "That's my boy. Here, Papa will give you something valuable."],
       () => { G.take('remote'); set('sq_remote_done'); G.give('papa_tips'); G.questToast("Side quest complete: Papa's TV Remote"); }];
     if (f('sq_remote_start')) return [['Papa', 'Still no remote? The last time Papa had it was at the gazebo in the park.']];
     return [['Papa', "Yaffi, have you seen Papa's TV remote?"], ['Papa', 'Papa checked the sofa, the fridge, even under Ean.'], ['Papa', 'Last time Papa had it was while hanging out at the park gazebo. Help Papa find it, okay?'],
@@ -130,7 +130,7 @@
   };
   N.lia = () => {
     if (f('t_lia')) return [['Kak Lia', "You got this, birthday boy! ✌️ I'll handle the decorations."]];
-    return [['Kak Lia', 'Yaffi! Peace ✌️'], ['Kak Lia', 'I heard the Core broke? Oh no, and I already picked pastel colors for all the decorations.'],
+    return [{ act: 'emote', who: 'lia', txt: '✌️', hop: true }, ['Kak Lia', 'Yaffi! Peace ✌️'], ['Kak Lia', 'I heard the Core broke? Oh no, and I already picked pastel colors for all the decorations.'],
       ['Kak Lia', "Here, have my lucky hair clip. No, you don't have to wear it. Just keep it. For style."], () => { set('t_lia'); G.give('jepit'); }];
   };
   N.fathur = () => {
@@ -143,19 +143,19 @@
     return [['Ceu Imas', 'Punten, Kasep! What would you like to eat?'],
       { q: ['Ceu Imas', "Today's special is for the birthday boy."], opts: [
         ['Nasi timbel deluxe, Ceu.', [['Ceu Imas', 'Coming right up! Fried chicken, tofu, tempeh, fresh sambal, and veggies. Free for the birthday boy!']]],
-        ['17 glasses of sweet iced tea.', [chaos(), ['Ceu Imas', "Euleuh... 17 glasses? Are you planning to swim in it? I'll just give you nasi timbel, okay?"]]]] },
-      () => { G.give('nasi_timbel'); set('got_food'); },
+        ['17 glasses of sweet iced tea.', [chaos(), { act: 'chug' }, ['Ceu Imas', "Euleuh... 17 glasses? Are you planning to swim in it? I'll just give you nasi timbel, okay?"]]]] },
+      { act: 'imas', txt: '🍛' }, () => { G.give('nasi_timbel'); set('got_food'); },
       ['Ceu Imas', "Oh, and here's some special salted fish for Cela. She's a regular here, always begging for her share."],
       () => G.give('ikan_asin')];
   }
   N.imas = warung;
   N.cela = () => {
     const pet = { q: ['Cela', 'Meow?'], opts: [
-      ['Pet Cela', [() => { set('pet_cela', (f('pet_cela') || 0) + 1); G.sfx('meow'); }, ['Cela', 'Prrrrr... (Cela closes her eyes, satisfied.)']]],
+      ['Pet Cela', [() => { set('pet_cela', (f('pet_cela') || 0) + 1); G.sfx('meow'); }, { act: 'pet' }, ['Cela', 'Prrrrr... (Cela closes her eyes, satisfied.)']]],
       ['Chat with her', [['Cela', 'Meow. (Translation: "Happy birthday, human. Premium food, don\'t forget.")']]],
       ['Bye', []]] };
     if (has('frag_home')) return [pet];
-    if (has('ikan_asin')) return [['', '(Cela smells the salted fish. Her eyes go wide.)'], () => G.take('ikan_asin'), ['Cela', 'MEOW!'],
+    if (has('ikan_asin')) return [['', '(Cela smells the salted fish. Her eyes go wide.)'], { act: 'emote', who: 'cela', txt: '😺', hop: true }, () => G.take('ikan_asin'), { act: 'celaEat' }, ['Cela', 'MEOW!'],
       ['', '(Cela trades the shiny piece for the salted fish. A fair deal.)'], () => { G.give('frag_home'); G.sfx('meow'); }, pet];
     return [['Cela', 'Meow.'], ['', '(Cela is sitting on something shiny and staring at you like a boss.)'], ['', "(Looks like she won't move without a bribe.)"], pet];
   };
@@ -171,15 +171,15 @@
     if (!has('frag_home')) need.push('get the shiny piece Cela ran off with');
     if (need.length) return [['Jisha', 'Yaffi! You finally came over.'], ['Jisha', 'I can help you open the portals. But first, you need to ' + need.join(', ') + '.'], ['Jisha', "And don't forget to eat. Mama already asked you, didn't she?"]];
     return [['Jisha', 'You got the piece? Amazing!'], ['Jisha', 'I stayed up all night making this. A Portal Compass. The needle always points to what you need the most.'],
-      ['Jisha', "...Earlier it kept pointing at me. But I've set it to the portals now, I promise."], () => G.give('compass'),
+      ['Jisha', "...Earlier it kept pointing at me. But I've set it to the portals now, I promise."], { act: 'emote', who: 'jisha', txt: '😳', ms: 900 }, () => G.give('compass'), { act: 'wait', ms: 900 },
       ['Jisha', 'The left portal in the town square is stable now. It leads to The Wild Dimension.'], ['Jisha', "I'll be waiting for you to come home, okay?"],
       () => G.questToast('Level 3: The Wild Dimension')];
   };
   N.barista = () => {
-    if (f('sq_cafe_done')) return [['Barista Dimas', 'The vase looks so pretty now. Free coffee for everyone at the party!']];
-    if (has('flower')) return [['Barista Dimas', 'A sunflower! Perfect for the vase.'], ['Barista Dimas', "In return, here's our special palm sugar iced latte."],
+    if (f('sq_cafe_done')) return [['Barista', 'The vase looks so pretty now. Free coffee for everyone at the party!']];
+    if (has('flower')) return [['Barista', 'A sunflower! Perfect for the vase.'], ['Barista', "In return, here's our special palm sugar iced latte."],
       () => { G.take('flower'); set('sq_cafe_done'); G.give('coffee'); G.questToast('Side quest complete: Flowers for Senja Cafe'); }];
-    return [['Barista Dimas', 'Welcome to Senja Cafe!'], ['Barista Dimas', "We're getting ready for the party, but the vase on the table is empty. If you find a sunflower in the garden by the pond, please bring it here."],
+    return [['Barista', 'Welcome to Senja Cafe!'], ['Barista', "We're getting ready for the party, but the vase on the table is empty. If you find a sunflower in the garden by the pond, please bring it here."],
       () => { if (!f('sq_cafe_start')) { set('sq_cafe_start'); G.questToast('New side quest: Flowers for Senja Cafe'); } }];
   };
   // Wild Dimension
@@ -200,12 +200,12 @@
     if (!f('ghost_stage')) return [['Boo', "Psst. I have a key. Or maybe it's a spoon. You'll figure it out."],
       { q: ['Boo', 'Which one do you want?'], opts: [
         ['The key, please', [['Boo', "Key? What key? I'm a ghost. I don't even have pockets."], () => set('ghost_stage', 1)]],
-        ['The spoon, please', [chaos(), () => G.give('spoon'), ['Boo', "Here's a spoon! Congrats, you now own a spoon. It's not a key. Or is it? Hehehe."], () => set('ghost_stage', 1)]]] }];
+        ['The spoon, please', [chaos(), { act: 'spoon' }, () => G.give('spoon'), ['Boo', "Here's a spoon! Congrats, you now own a spoon. It's not a key. Or is it? Hehehe."], () => set('ghost_stage', 1)]]] }];
     return [['Boo', 'Okay, okay. I do have a key. It can open a cupboard, a portal, or... your destiny.'],
       { q: ['Boo', "Guess which hand it's in. Left or right?"], opts: [
         ['Left', [['Boo', 'WRONG!']]], ['Right', [['Boo', 'WRONG!']]], ['Both', [['Boo', 'WRONG! ...Actually, every answer is wrong.']]]] },
       ['Boo', 'Just kidding. Both hands are empty. The key was in my hat the whole time.'],
-      () => G.give('shadow_key'), ['Boo', "Use it wisely. If the gate doesn't open, blame the gate."]];
+      { act: 'spoon' }, () => G.give('shadow_key'), { act: 'wait', ms: 800 }, ['Boo', "Use it wisely. If the gate doesn't open, blame the gate."]];
   };
   N.dragon = () => {
     if (has('time_crystal')) return [['Kronodra', "Time is like cake. Best enjoyed together, and always gone sooner than you'd like."]];
@@ -215,18 +215,18 @@
       ['Kronodra', 'Take this Time Crystal. Inside it is one perfect second.'],
       { q: ['Kronodra', '...'], opts: [
         ['What second is that?', [['Kronodra', 'The second when someone smiles because another person remembered their birthday.']]],
-        ['Can you hurry up?', [chaos(), ['Kronodra', 'Hurry? Young people these days... Very well. Here. Fast. Three centuries faster.']]]] },
+        ['Can you hurry up?', [chaos(), { act: 'timeskip' }, ['Kronodra', 'Hurry? Young people these days... Very well. Here. Fast. Three centuries faster.']]]] },
       () => G.give('time_crystal')];
   };
   N.fisher = () => {
     if (f('sq_hat_done')) return [['Uncle Ujang', 'Fishing is all about patience. Like waiting for someone to text back.']];
-    if (has('hat')) return [['Uncle Ujang', 'Hey, my hat! Hatur nuhun pisan! (Thank you so much!)'], ['Uncle Ujang', 'Here, take my golden bait. No fish yet, but the bait looks amazing.'],
+    if (has('hat')) return [{ act: 'emote', who: 'fisher', txt: '🎩', hop: true }, ['Uncle Ujang', 'Hey, my hat! Hatur nuhun pisan! (Thank you so much!)'], ['Uncle Ujang', 'Here, take my golden bait. No fish yet, but the bait looks amazing.'],
       () => { G.take('hat'); set('sq_hat_done'); G.give('umpan'); G.questToast("Side quest complete: Uncle Ujang's Hat"); }];
     return [['Uncle Ujang', "Oh no, the wind blew my fishing hat away. I think it's stuck somewhere in the tall grass down south."],
       () => { if (!f('sq_hat_start')) { set('sq_hat_start'); G.questToast("New side quest: Uncle Ujang's Hat"); } }];
   };
   N.nurse = () => [{ q: ['Nurse Rini', 'Welcome to the Heal Center! Would you like to be healed?'], opts: [
-    ['Yes, please', [() => G.sfx('quest'), ['Nurse Rini', 'Ting-ting-ti-ting! ♪ You are fully healed. (You were already healthy.)']]],
+    ['Yes, please', [{ act: 'heal' }, ['Nurse Rini', 'Ting-ting-ti-ting! ♪ You are fully healed. (You were already healthy.)']]],
     ['No thanks', [['Nurse Rini', 'Okay! Remember to drink water.']]]] }];
   N.clerk = () => [['Shopkeeper Budi', 'Welcome! Everything is 100% off today...'], ['Shopkeeper Budi', "...because we're sold out. The boss went on vacation to Mekatron."]];
   // Mekatron
@@ -236,7 +236,7 @@
       [CMD, 'Yaffi... you have done it.'],
       [CMD, 'As the lights of Mekatron shine once more, I see something long lost: HOPE. And also my phone charger.'],
       [CMD, 'A thousand years from now, robots will tell this tale to their robot children, beneath the very same sky.'],
-      [CMD, 'Accept this Spark Core. It was forged in the heart of a star, and polished every Tuesday.'],
+      [CMD, 'Accept this Spark Core. It was forged in the heart of a star, and polished every Tuesday.'], { act: 'emote', who: 'cmd', txt: '✨', hop: true },
       () => { G.give('spark_core'); G.sfx('fanfare'); },
       [CMD, 'Go forth! Open the main gate! And... happy birthday, hero.']];
     if (f('met_cmd')) return [[CMD, 'The power cell, Yaffi. The power cell. Every citizen is counting on you. So am I. The lights in my room are out.']];
@@ -247,8 +247,8 @@
       [CMD, 'Yaffi, the fate of Mekatron rests upon your courage. The universe awaits your actions. Now, please retrieve that missing power cell.'],
       [CMD, 'The broken main terminal is just east of headquarters.'],
       { q: [CMD, 'Are you ready?'], opts: [
-        ['Ready, Commander! (salute)', [[CMD, 'EXCELLENT. Your spirit makes my bolts tremble.']]],
-        ['Salute with a cat pose', [chaos(), [CMD, '...What pose is that. I am... strangely moved. Carry on.']]]] },
+        ['Ready, Commander! (salute)', [{ act: 'salute' }, [CMD, 'EXCELLENT. Your spirit makes my bolts tremble.']]],
+        ['Salute with a cat pose', [chaos(), { act: 'catpose' }, [CMD, '...What pose is that. I am... strangely moved. Carry on.']]]] },
       () => set('met_cmd')];
   };
   N.farhan = () => {
@@ -273,7 +273,7 @@
     if (f('term_seen') || f('farhan_hint')) return [['Bang Eja', '"Power cell"? ...Oh, the one plugged into my amp?'], ['Bang Eja', "I was practicing a metal version of the birthday song. But fine, for Mekatron, I'll let it go."],
       { q: ['Bang Eja', 'Here.'], opts: [
         ['Thanks, Bang!', [['Bang Eja', "No problem. Just don't plug it into your hair."]]],
-        ['Play me one song first', [chaos(), ['', '(Bang Eja performs an eight-minute metal version of "Happy Birthday". Your glasses fog up.)']]]] },
+        ['Play me one song first', [chaos(), { act: 'concert' }, ['', '(Bang Eja performs an eight-minute metal version of "Happy Birthday". Your glasses fog up.)']]]] },
       () => G.give('power_cell')];
     return [['Bang Eja', 'Yo, Yaffi.'], ['Bang Eja', "My hair? Yeah, it's this long. Never cut it. This hair has its own ecosystem."]];
   };
@@ -293,7 +293,7 @@
   A.yaffi_pc = () => [['', 'Your laptop. 37 tabs open. One of them: "how to bake a birthday cake without an oven".']];
   A.yaffi_tv = () => [['', "A cooking show is on. Now you're hungry."]];
   A.yaffi_bed = () => [{ q: ['', 'Your bed. Very tempting.'], opts: [
-    ['Nap for 5 minutes', [chaos(), ['', 'You take a "5-minute" nap that feels like 3 hours. When you wake up, Cela is staring at you in disappointment.']]],
+    ['Nap for 5 minutes', [chaos(), { act: 'nap' }, ['', 'You took a "5-minute" nap that lasted 3 hours. Cela is staring at you in disappointment.']]],
     ['Later, the festival awaits!', []]] }];
   A.family_tv = () => [['', f('sq_remote_done') ? "Papa can change channels again. Now it's football." : "The family TV. The remote is missing, so it's stuck on the weather forecast."]];
   A.jisha_desk = () => [['', "Jisha's desk. There's a compass sketch, rolls of ribbon, and a little note:"], ['', '"Don\'t let Yaffi find out about the surprise."'], ['', "...Oops. Pretend you didn't see that."]];
@@ -303,8 +303,8 @@
   A.notice_wild = () => [['Town Board', 'Warning! A prankster ghost roams the east garden. An old dragon often sunbathes in the southwest meadow.'], ['Town Board', "Wanted: Uncle Ujang's fishing hat. Please contact the dock."]];
   A.clockgate = () => {
     if (f('gate_open')) return [['', 'The gate is open. A breeze from the past drifts through.']];
-    if (has('shadow_key') && has('time_crystal')) return [['', 'You slide the Shadow Key into the keyhole... and set the Time Crystal into the center of the clock.'], () => G.sfx('portal'), ['', 'TICK. TOCK. TICK. TOCK.'],
-      () => { set('gate_open'); G.refreshProps(); G.questToast('The Ancient Clock Gate is open!'); }];
+    if (has('shadow_key') && has('time_crystal')) return [['', 'You slide the Shadow Key into the keyhole... and set the Time Crystal into the center of the clock.'], { act: 'rumble' }, () => { set('gate_open'); G.refreshProps(); }, ['', 'TICK. TOCK. TICK. TOCK.'],
+      () => { G.questToast('The Ancient Clock Gate is open!'); }];
     const L = [['', "It's locked. There's a shadow-shaped keyhole, and a round slot in the middle of the clock."]];
     if (has('spoon') && !has('shadow_key')) L.push(['', 'You try to open it with the spoon. The gate seems to be holding back a laugh.']);
     return L;
@@ -317,15 +317,15 @@
     if (f('grid_on')) return [['', 'MAIN TERMINAL — STATUS: ONLINE ✔. There\'s a small sticker: "Repaired by Yaffi."']];
     const L = [];
     if (!f('term_seen')) L.push(['', 'MAIN TERMINAL — STATUS: DAMAGED. The wires are burnt and the power cell slot is empty.'], ['', 'Required: [1] a repair tool, [2] a power cell.'], () => set('term_seen'));
-    if (has('wrench') && has('power_cell')) return [...L, ['', "You tighten the bolts with Baba's wrench... then slot in the power cell."], () => G.sfx('portal'), ['', 'BZZT... VWOOOOM!'],
-      () => { G.take('power_cell'); set('grid_on'); G.refreshProps(); G.questToast('Mekatron has power again!'); }, ['', 'The city lights are back on! Report to Commander Gardatron.']];
+    if (has('wrench') && has('power_cell')) return [...L, ['', "You tighten the bolts with Baba's wrench... then slot in the power cell."], { act: 'sparks', prop: 'terminal' }, () => { G.take('power_cell'); set('grid_on'); G.refreshProps(); }, ['', 'BZZT... VWOOOOM!'],
+      () => { G.questToast('Mekatron has power again!'); }, ['', 'The city lights are back on! Report to Commander Gardatron.']];
     if (f('term_seen') && L.length === 0) L.push(['', 'The terminal is still broken. ' + (has('wrench') ? 'You have the tool, now you just need a power cell.' : has('power_cell') ? 'You have the power cell, but you need a repair tool.' : 'You need a repair tool and a power cell.')], ['', "(Maybe someone in Mekatron can help. Try Farhan's Lab.)"]);
     return L;
   };
   A.barrier = () => {
     if (f('barrier_open')) return [['', 'The main gate is open.']];
     if (!f('grid_on')) return [['', 'The main gate is completely dead. No power.']];
-    if (has('spark_core')) return [['', 'You place the Spark Core into the gate panel...'], () => G.sfx('portal'), () => { set('barrier_open'); G.refreshProps(); G.questToast('The main gate is open!'); }, ['', 'The main gate is open! The fragment is inside.']];
+    if (has('spark_core')) return [['', 'You place the Spark Core into the gate panel...'], { act: 'rumble' }, () => { set('barrier_open'); G.refreshProps(); G.questToast('The main gate is open!'); }, ['', 'The main gate is open! The fragment is inside.']];
     return [['', 'Gate panel: "INSERT SPARK CORE." (Commander Gardatron might have one.)']];
   };
   A.frag_robot = () => {
@@ -337,7 +337,7 @@
   A.jet = () => [['', "A shiny jet. The keys are missing. That's probably for the best, you don't have a pilot's license."]];
   A.workbench = () => [['', 'Baba\'s workbench is covered in bolts. There\'s one jar labeled "do not throw away, important (forgot why)".']];
   A.farhan_pc = () => [['', 'Screen: "Food-AI v0.3 — today\'s recommendation: ...rice."']];
-  A.drums = () => [['', 'BA-DUM-TSS! You hit the drum once. Bang Eja nods proudly from across the room.']];
+  A.drums = () => [{ act: 'drum' }, ['', 'BA-DUM-TSS! You hit the drum once. Bang Eja nods proudly from across the room.']];
   A.amp = () => [['', f('grid_on') || has('power_cell') ? 'The amp has no power cell now. Silent as a library.' : 'This amp is plugged into something glowing blue...']];
 
   A.core = () => {
@@ -387,7 +387,7 @@
     const base = [
       ['pakrt', 'Pak RT', 'pakrt', 22, 17], ['mama', 'Mama', 'mama', 17, 17], ['papa', 'Papa', 'papa', 16, 18], ['ean', 'Ean', 'ean', 23, 18],
       ['lia', 'Kak Lia', 'lia', 17, 21], ['fathur', 'Bang Fathur', 'fathur', 16, 20], ['jisha', 'Jisha', 'jisha', 21, 19], ['imas', 'Ceu Imas', 'imas', 18, 16],
-      ['baba', 'Baba', 'baba', 22, 21], ['farhan', 'Farhan', 'farhan', 23, 20], ['eja', 'Bang Eja', 'eja', 24, 19], ['barista', 'Barista Dimas', 'barista', 18, 22]];
+      ['baba', 'Baba', 'baba', 22, 21], ['farhan', 'Farhan', 'farhan', 23, 20], ['eja', 'Bang Eja', 'eja', 24, 19], ['barista', 'Barista', 'barista', 18, 22]];
     const g = base.map(([id, name, spr, x, y]) => ({ id: 'p_' + id, name, spr, x, y, dir: 'down', party: true }));
     g.push({ id: 'p_cela', name: 'Cela', spr: 'cela', x: 18, y: 20, small: true, party: true });
     if (kind !== 'birthday') {
@@ -400,7 +400,7 @@
   function partyScript(kind) {
     const L = [
       ['Pak RT', 'Ladies and gentlemen! The Birthday Core is restored! The birthday festival has OFFICIALLY BEGUN!'],
-      ['Everyone', '🎉 HAPPY BIRTHDAY, YAFFI! 🎉'],
+      { act: 'party', k: 'cheer' }, ['Everyone', '🎉 HAPPY BIRTHDAY, YAFFI! 🎉'],
       ['Mama', 'Happy birthday, sayang. Mama is so proud of you. ...You did eat earlier, right?'],
       ['Papa', f('sq_remote_done') ? 'Happy birthday, son. Papa has tied the remote to the sofa now.' : 'Happy birthday, son. Always stay a good person, okay?'],
       ['Ean', 'Happy birthday, Bang! Save the biggest slice for me.'],
@@ -414,20 +414,20 @@
     if (kind === 'legendary') L.push(
       ['Boo', "I brought a present! It's... a spoon. Just kidding. It's TWO spoons."],
       ['Kronodra', 'Happy birthday. This time you arrived exactly on time. I am moved.'],
-      [CMD, 'CITIZENS OF THE PIXELVERSE! TODAY WE CELEBRATE A HERO... (the 47-page speech begins)'],
-      ['Barista Dimas', 'Free coffee for everyone! And Uncle Ujang is grilling fish!']);
+      { act: 'party', k: 'speech' }, [CMD, 'CITIZENS OF THE PIXELVERSE! TODAY WE CELEBRATE A HERO... (the 47-page speech begins)'],
+      ['Barista', 'Free coffee for everyone! And Uncle Ujang is grilling fish!']);
     if (kind === 'chaotic') L.push(
-      ['', '(Boo secretly swaps the cake with a giant spoon.)'],
-      ['', '(Kronodra rewinds time to bring the cake back... but now it has 300 candles.)'],
-      ['', '(Commander Gardatron blows out all 300 candles at once and sets off every fire alarm in the Pixelverse.)'],
-      ['', '(Cela eats the gift ribbon.)'],
+      { act: 'party', k: 'spoon' }, ['', '(Boo secretly swaps the cake with a giant spoon.)'],
+      { act: 'party', k: 'candles' }, ['', '(Kronodra rewinds time to bring the cake back... but now it has 300 candles.)'],
+      { act: 'party', k: 'alarm' }, ['', '(Commander Gardatron blows out all 300 candles at once and sets off every fire alarm in the Pixelverse.)'],
+      { act: 'party', k: 'ribbon' }, ['', '(Cela eats the gift ribbon.)'],
       ['Pak RT', "...This is the most chaotic party in our neighborhood's history. And the most fun!"]);
     if (kind === 'secret') L.push(
       ['Boo', "We came too! I promise I won't lie today. ...Probably."],
       ['Cela', 'Ahem. Finally, I am allowed to speak.'],
       ['Cela', 'Yaffi, thank you for being my human. The food could be more premium, but your hugs are five stars.'],
-      ['', '(The three Secret Stars float into the sky and spell out: "You are loved more than you know.")']);
-    L.push(['Jisha', '...']);
+      { act: 'party', k: 'stars' }, ['', '(The three Secret Stars float into the sky and spell out: "You are loved more than you know.")']);
+    L.push({ act: 'party', k: 'jisha' }, ['Jisha', '...']);
     (window.CONFIG.jishaFinalMessage || []).forEach(t => L.push(['Jisha', t]));
     L.push(['', '🎂 ' + (window.CONFIG.closingLine || 'Happy birthday!')]);
     return L;
