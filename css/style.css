@@ -36,6 +36,19 @@ button { font-family: inherit; }
 #dlg-choices button { font-size: 11px; padding: 3px 8px; margin: 0; }
 #dlg-choices button.sel { background: #ff8fa3; }
 
+/* portrait */
+#portrait { position: absolute; right: 10px; bottom: 6px; height: 136px; image-rendering: pixelated; pointer-events: none; z-index: 2;
+  filter: drop-shadow(2px 0 0 #2b1d3a) drop-shadow(-2px 0 0 #2b1d3a) drop-shadow(0 -2px 0 #2b1d3a) drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+#portrait.left { right: auto; left: 10px; }
+#portrait.small { height: 92px; }
+#portrait.pop { animation: pop .22s ease-out; }
+#portrait.talk { animation: talk .5s ease-in-out infinite alternate; }
+@keyframes pop { from { transform: translateY(16px) scale(.92); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes talk { from { transform: translateY(0) } to { transform: translateY(-2px) } }
+#dialog.has-portrait { padding-right: 130px; }
+#dialog.has-portrait.pl { padding-right: 10px; padding-left: 126px; }
+#dialog.has-portrait.pl #dlg-name { left: 120px; }
+
 /* toasts */
 #toasts { position: absolute; right: 6px; top: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; pointer-events: none; }
 .toast { background: #2b1d3a; border: 2px solid #ffd98a; color: #ffd98a; font-size: 10px; padding: 3px 7px; display: flex; align-items: center; gap: 5px; animation: tin .25s ease-out; }
